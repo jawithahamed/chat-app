@@ -33,15 +33,19 @@ io.use((socket, next) => {
   }
 });
 
+const online = new Map();
+
 io.on("connection", (socket) => {
-  console.log("User connected:", socket.user.username);
+  const name = socket.user.username;
+  online.set(name, (online.get(name) || 0) + 1);
+  io.emit("online_users", [...online.keys()]);
 
   socket.on("send_message", async (text) => {
     try {
       if (!text || !text.trim()) return;
       const msg = await Message.create({
         sender: socket.user.id,
-        senderName: socket.user.username,
+        senderName: name,
         text,
       });
       io.emit("receive_message", msg);
@@ -50,8 +54,15 @@ io.on("connection", (socket) => {
     }
   });
 
+  socket.on("typing", () => socket.broadcast.emit("user_typing", name));
+  socket.on("stop_typing", () => socket.broadcast.emit("user_stop_typing", name));
+
   socket.on("disconnect", () => {
-    console.log("User disconnected:", socket.user.username);
+    const count = (online.get(name) || 1) - 1;
+    if (count <= 0) online.delete(name);
+    else online.set(name, count);
+    io.emit("online_users", [...online.keys()]);
+    socket.broadcast.emit("user_stop_typing", name);
   });
 });
 
