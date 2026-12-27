@@ -4,11 +4,12 @@
 
 body {
   font-family: "Inter", system-ui, sans-serif;
-  background: #f6f7fb;
+  background: #010513;
   min-height: 100vh;
   display: flex;
   justify-content: center;
   padding: 40px 16px;
+  align-items: center;
 }
 
 #root { width: 100%; max-width: 480px; }
